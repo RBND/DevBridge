@@ -1,0 +1,33 @@
+DevBridge Source-Available Non-Commercial License
+Copyright (c) 2026 RobotsNeverDie (RBND)
+
+Contact: robots@rbnd.cc
+Website: https://rbnd.cc
+Source:  https://github.com/RBND/DevBridge
+
+1. Permitted Uses (Non-Commercial, Credit Required)
+You may view, download, run, modify, fork, port or convert to other games, and
+use AI tools to inspect, modify, or train on this software for non-commercial
+purposes, provided that you retain this notice and give clear credit to
+RobotsNeverDie (RBND) with a link to the official source repository.
+
+2. Prohibited Uses
+Without prior written permission from RobotsNeverDie (RBND), you may NOT:
+- Re-upload or redistribute exact, unmodified copies of this software or its
+  compiled releases on any site, repository, or mod pack (linking to the
+  official GitHub releases or Nexus Mods page, including via Nexus Mods
+  Collections, is allowed).
+- Sell, paywall, license, or otherwise monetize this software, its releases,
+  or derivative works, including earning third-party revenue or donation points
+  from bundled assets.
+- Reuse project branding, logos, or promotional assets as your own without
+  asking first.
+
+3. Disclaimer
+THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -1,0 +1,15 @@
+{
+  "enabled": true,
+  "port": 18477,
+  "captureDir": "",
+  "allowConsole": true,
+  "allowInput": true,
+  "allowFileWrite": true,
+  "allowConnect": true,
+  "allowXmlReload": true,
+  "allowExtensions": true,
+  "allowArbitraryPaths": false,
+  "maxBodyBytes": 1048576,
+  "maxQueuedRequests": 32,
+  "logRingSize": 5000
+}
