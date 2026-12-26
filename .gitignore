@@ -17,3 +17,4 @@ sessions/
 captures/
 node_modules/
 mcp-rs/target/
+demo/

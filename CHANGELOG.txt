@@ -1,3 +1,8 @@
+DevBridge v1.0.1 (2026-12-26)
+- Fixed vertically inverted PNG/JPG screenshots from game_capture and game_sequence on graphics APIs where UVs start at top (DX11/Metal/Vulkan) by flipping via GPU blit when SystemInfo.graphicsUVStartsAtTop is true.
+- Bundled standalone native Rust MCP server (DevBridge/mcp/devbridge-mcp.exe) inside the single DevBridge/ mod folder (no Node.js required; devbridge-mcp.mjs retained as fallback).
+- Switched license to Source-Available Non-Commercial (LICENSE.txt) matching Nexus Mods permissions.
+
 DevBridge v1.0.0 (2026-12-26)
 - Initial standalone public release (Source-Available Non-Commercial License), zero Harmony dependency.
 - Rebranded and decoupled from DarkerNights_DevBridge with zero mod-specific commands or hardcoded paths.

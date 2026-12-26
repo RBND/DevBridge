@@ -462,10 +462,20 @@ namespace DevBridge.Actions
                     fullRt = RenderTexture.GetTemporary(srcW, srcH, 0, RenderTextureFormat.ARGB32);
                     CompatShims.CaptureScreenshotIntoRenderTexture(fullRt);
                     RenderTexture readFrom = fullRt;
-                    if (dstW != srcW || dstH != srcH)
+                    bool flipY = SystemInfo.graphicsUVStartsAtTop;
+                    if (dstW != srcW || dstH != srcH || flipY)
                     {
                         downRt = RenderTexture.GetTemporary(dstW, dstH, 0, RenderTextureFormat.ARGB32);
-                        Graphics.Blit(fullRt, downRt);
+                        if (flipY)
+                        {
+                            // CaptureScreenshotIntoRenderTexture returns top-down UVs on DX11/Metal/Vulkan,
+                            // whereas ReadPixels / EncodeArrayToPNG expect bottom-up orientation.
+                            Graphics.Blit(fullRt, downRt, new Vector2(1f, -1f), new Vector2(0f, 1f));
+                        }
+                        else
+                        {
+                            Graphics.Blit(fullRt, downRt);
+                        }
                         readFrom = downRt;
                     }
                     RenderTexture.active = readFrom;

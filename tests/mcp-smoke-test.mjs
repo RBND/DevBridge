@@ -94,7 +94,7 @@ async function main() {
 
     if (req.url === "/health") {
       res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ ok: true, version: "1.0.0", port }));
+      res.end(JSON.stringify({ ok: true, version: "1.0.1", port }));
       return;
     }
     if (req.url === "/state") {
@@ -133,7 +133,7 @@ async function main() {
       token: testToken,
       pid: process.pid,
       instanceId: "inst1",
-      version: "1.0.0"
+      version: "1.0.1"
     }));
 
     // 1. Test newline-delimited framing + auto session discovery + capabilities + image block + omitPassword + non-JSON handling.
@@ -154,7 +154,7 @@ async function main() {
 
     const byId = new Map(nlRes.responses.map((r) => [r.id, r]));
     assert.equal(byId.get(1).result.serverInfo.name, "devbridge");
-    assert.equal(byId.get(1).result.serverInfo.version, "1.0.0");
+    assert.equal(byId.get(1).result.serverInfo.version, "1.0.1");
     assert.ok(byId.get(1).result.capabilities.tools);
     assert.ok(byId.get(1).result.capabilities.resources);
     assert.ok(byId.get(1).result.capabilities.prompts);
@@ -188,7 +188,7 @@ async function main() {
       true
     );
     assert.equal(clRes.responses.length, 2);
-    assert.equal(clRes.responses[0].result.serverInfo.version, "1.0.0");
+    assert.equal(clRes.responses[0].result.serverInfo.version, "1.0.1");
     assert.equal(JSON.parse(clRes.responses[1].result.content[0].text).ok, true);
 
     // 3. Test multi-instance disambiguation error.
@@ -197,7 +197,7 @@ async function main() {
       token: "other_token",
       pid: process.pid,
       instanceId: "inst2",
-      version: "1.0.0"
+      version: "1.0.1"
     }));
     const multiRes = await runMcpClient(
       { DEVBRIDGE_SESSIONS_DIR: tmpSessions },
