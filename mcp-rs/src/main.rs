@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-pub const VERSION: &str = "1.0.1";
+pub const VERSION: &str = "1.0.2";
 const DEFAULT_PORT: u16 = 18477;
 const PROTOCOL_VERSION: &str = "2024-11-05";
 

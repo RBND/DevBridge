@@ -15,7 +15,7 @@ namespace DevBridge
     /// </summary>
     public sealed class DevBridgeMod : IModApi
     {
-        public const string Version = "1.0.1";
+        public const string Version = "1.0.2";
 
         private static volatile bool mainMenuReached;
         private static volatile bool worldStarted;
@@ -97,7 +97,7 @@ namespace DevBridge
             handlersRegistered = true;
         }
 
-        private static void UnregisterHandlers()
+        private static void UnregisterHandlers(bool skipGameShutdown = false)
         {
             if (!handlersRegistered) return;
             Application.logMessageReceivedThreaded -= OnUnityLog;
@@ -105,7 +105,10 @@ namespace DevBridge
             ModEvents.GameStartDone.UnregisterHandler(OnGameStartDone);
             ModEvents.PlayerSpawnedInWorld.UnregisterHandler(OnPlayerSpawnedInWorld);
             ModEvents.WorldShuttingDown.UnregisterHandler(OnWorldShuttingDown);
-            ModEvents.GameShutdown.UnregisterHandler(OnGameShutdown);
+            if (!skipGameShutdown)
+            {
+                ModEvents.GameShutdown.UnregisterHandler(OnGameShutdown);
+            }
             ModEvents.UnityUpdate.UnregisterHandler(OnUnityUpdate);
             handlersRegistered = false;
         }
@@ -244,7 +247,7 @@ namespace DevBridge
         {
             InputActions.ClearAll();
             CoreActions.RestorePendingPasswordCache("game_shutdown");
-            UnregisterHandlers();
+            UnregisterHandlers(skipGameShutdown: true);
             server?.Dispose();
             server = null;
             RemoveSessionFileIfOwned();
