@@ -2,7 +2,7 @@
 
 ## Overview
 - **Project**: DevBridge (`RBND/DevBridge`) - standalone, zero-Harmony localhost automation and diagnostics bridge for 7 Days to Die mod development and AI-assisted testing.
-- **Stack**: C# (.NET Framework 4.8 mod DLL + .NET Core-compatible `mod/src/Core/`), Rust native stdio MCP server (`mcp-rs/`, compiles to standalone `devbridge-mcp.exe` / `devbridge-mcp`), Node.js fallback script (`mcp/devbridge-mcp.mjs`), PowerShell (`build.ps1`, `verify.ps1`).
+- **Stack**: C# (.NET Framework 4.8 mod DLL + .NET Core-compatible `mod/src/Core/`), Rust native stdio MCP server (`mcp-rs/`, built on the official `rmcp` SDK, compiles to standalone `devbridge-mcp.exe` / `devbridge-mcp`), PowerShell (`build.ps1`, `verify.ps1`).
 - **License**: Custom Source-Available Non-Commercial (`LICENSE.txt`).
 
 ## Rules
@@ -11,4 +11,4 @@
 3. Never weaken localhost/token/`Host`/`Origin`/`Sec-Fetch-Site` security defaults or add arbitrary file-write bypasses by default.
 4. Keep `DevBridge` free of mod-specific commands or hardcoded developer machine paths.
 5. Do not use em dashes in code comments, docs, or release copy.
-6. Increment `ModInfo.xml`, `AssemblyInfo.cs`, `DevBridgeMod.Version`, and `mcp/devbridge-mcp.mjs` versions together on releases.
+6. Increment `ModInfo.xml`, `AssemblyInfo.cs`, `DevBridgeMod.Version`, and `mcp-rs/Cargo.toml` versions together on releases.

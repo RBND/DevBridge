@@ -284,5 +284,104 @@ namespace DevBridge.Tests
             Assert.Equal(50000, cfg.LogRingSize);
             Assert.False(cfg.AllowArbitraryPaths);
         }
+
+        private static bool TryLoadText(string json, out DevBridgeConfig cfg, out string error)
+        {
+            string path = Path.GetTempFileName();
+            try
+            {
+                File.WriteAllText(path, json);
+                return DevBridgeConfig.TryLoad(path, out cfg, out error, _ => null);
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+
+        [Theory]
+        [InlineData("{\"allowConsole\": false,}")]
+        [InlineData("{\"allowConsole\": false, \"captureDir\": \"D:\\shots\"}")]
+        [InlineData("{\"allowConsole\": 0}")]
+        [InlineData("{\"allowConsole\": \"no\"}")]
+        [InlineData("{\"allowConsole\": null}")]
+        [InlineData("not json")]
+        [InlineData("")]
+        [InlineData("null")]
+        [InlineData("[]")]
+        public void DevBridgeConfig_InvalidFile_FailsInsteadOfUsingDefaults(string json)
+        {
+            Assert.False(TryLoadText(json, out DevBridgeConfig cfg, out string error));
+            Assert.Null(cfg);
+            Assert.False(string.IsNullOrEmpty(error));
+        }
+
+        [Fact]
+        public void DevBridgeConfig_ValidOrMissingFile_Loads()
+        {
+            Assert.True(TryLoadText("{\"enabled\": false, \"allowConsole\": \"False\"}", out DevBridgeConfig cfg, out _));
+            Assert.False(cfg.Enabled);
+            Assert.False(cfg.AllowConsole);
+            Assert.True(cfg.AllowInput);
+            Assert.True(DevBridgeConfig.TryLoad("does-not-exist.json", out DevBridgeConfig defaults, out _, _ => null));
+            Assert.True(defaults.Enabled);
+        }
+
+        [Fact]
+        public void AllowInputFalse_BlocksEveryWayToActOnThePlayerOrUi()
+        {
+            var cfg = new DevBridgeConfig { AllowInput = false };
+            foreach (string path in new[] { "/input/action", "/ui/click", "/ui/input", "/ui/open", "/ui/close", "/teleport", "/look", "/move", "/player/buff" })
+            {
+                Assert.False(DevBridgeSecurity.IsActionPermitted(cfg, path, "POST", out string code), path);
+                Assert.Equal("input_disabled", code);
+            }
+            Assert.True(DevBridgeSecurity.IsActionPermitted(cfg, "/cmd", "POST", out _));
+            Assert.True(DevBridgeSecurity.IsActionPermitted(cfg, "/ui", "GET", out _));
+            Assert.True(DevBridgeSecurity.IsActionPermitted(new DevBridgeConfig(), "/teleport", "POST", out _));
+        }
+
+        [Fact]
+        public void ReadOnly_AllowsReadsAndMeasurementsOnly()
+        {
+            Assert.True(TryLoadText("{\"readOnly\": true, \"allowConsole\": true}", out DevBridgeConfig cfg, out _));
+            Assert.False(cfg.AllowConsole);
+            Assert.False(cfg.AllowConnect);
+            Assert.False(cfg.AllowXmlReload);
+            foreach (string path in new[] { "/cmd", "/quit", "/disconnect", "/continue", "/spawn", "/connect", "/xml/reload", "/teleport", "/ext/a/b", "/added/later" })
+            {
+                Assert.False(DevBridgeSecurity.IsActionPermitted(cfg, path, "POST", out string code), path);
+                Assert.Equal("read_only", code);
+            }
+            foreach (string path in new[] { "/capture", "/sequence", "/wait", "/bench", "/job/abc/cancel" })
+            {
+                Assert.True(DevBridgeSecurity.IsActionPermitted(cfg, path, "POST", out _), path);
+            }
+            Assert.True(DevBridgeSecurity.IsActionPermitted(cfg, "/ext/a/b", "GET", out _));
+        }
+
+        [Fact]
+        public void QueryArgs_ParseTheSameInEveryCulture()
+        {
+            var previous = System.Globalization.CultureInfo.CurrentCulture;
+            try
+            {
+                System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
+                var q = new Dictionary<string, string> { ["a"] = "64.5", ["b"] = "-10.5", ["c"] = "7", ["d"] = "x", ["e"] = "1e99" };
+                Assert.True(QueryArgs.TryGetDouble(q, "a", out double a));
+                Assert.Equal(64.5, a);
+                Assert.True(QueryArgs.TryGetBlockCoord(q, "b", out int b));
+                Assert.Equal(-11, b);
+                Assert.True(QueryArgs.TryGetBlockCoord(q, "c", out int c));
+                Assert.Equal(7, c);
+                Assert.False(QueryArgs.TryGetBlockCoord(q, "d", out _));
+                Assert.False(QueryArgs.TryGetBlockCoord(q, "e", out _));
+                Assert.False(QueryArgs.TryGetBlockCoord(q, "missing", out _));
+            }
+            finally
+            {
+                System.Globalization.CultureInfo.CurrentCulture = previous;
+            }
+        }
     }
 }

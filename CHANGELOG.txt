@@ -1,3 +1,25 @@
+Unreleased
+Security
+- config.json now fails closed. If it is invalid, or a switch is not true or false, DevBridge logs the reason and does not start. It previously started with everything allowed.
+- allowInput: false now also blocks UI clicks, UI typing, opening and closing windows, teleport, look, move, and buffs. It previously blocked only input actions.
+- Added readOnly to config.json: inspection, screenshots, waits, and benchmarks only.
+- game_launch only starts the detected game or DEVBRIDGE_GAME_EXE, accepts only known harmless extraArgs, and writes logs only to the DevBridge data folder. Use DEVBRIDGE_LAUNCH_ARGS for other arguments.
+- game_launch no longer overrides "enabled": false in config.json.
+- game_connect only sends DEVBRIDGE_SERVER_PASSWORD. The passwordEnv option, which could send any environment variable to a server, is gone.
+MCP server
+- Rebuilt on the official MCP Rust SDK. Supports protocol versions 2024-11-05 through 2026-07-28.
+- Removed the Node.js version (mcp/devbridge-mcp.mjs). Point your client at devbridge-mcp.exe. On Linux, build the binary from source (see mcp/README.md).
+- Removed the non-standard Content-Length framing. MCP uses one JSON message per line.
+- Long waits no longer block other calls, and cancelling a call works.
+- Every tool except game_launch takes an instance option to choose between several running games. game_launch picks a free port and returns it.
+- Screenshots inside game_sequence and game_job results arrive as images instead of base64 text.
+- game_sequence describes its step fields.
+- game_wait_phase waits 50 seconds by default instead of 120, below the 60 second limit of some clients. An extreme timeoutSec no longer crashes the server.
+- Fixed game_launch reporting game_already_running on Linux after the game had exited, or because a dedicated server was running.
+Mod
+- game_block accepts fractional coordinates, rounded down.
+- Fixed radius and distance being misread on systems that use a decimal comma.
+
 DevBridge v1.0.2 (2026-12-26)
 - Fixed game hanging on the exiting screen when quitting 7 Days to Die. `DevBridgeMod.OnGameShutdown` previously called `ModEvents.GameShutdown.UnregisterHandler(OnGameShutdown)` while `ModEvents.GameShutdown.Invoke` was still enumerating its handler list, throwing `InvalidOperationException` and aborting `GameManager.ApplicationQuitCo`.
 

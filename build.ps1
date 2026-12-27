@@ -43,6 +43,10 @@ if (-not $GameDir) {
     throw "Could not auto-detect 7 Days to Die install directory. Pass -GameDir <path> or set DEVBRIDGE_GAME_DIR."
 }
 
+if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
+    throw "cargo not found. Install Rust from https://rustup.rs to build the MCP server."
+}
+
 $managedDir = Join-Path $GameDir "7DaysToDie_Data\Managed"
 if (-not (Test-Path (Join-Path $managedDir "Assembly-CSharp.dll"))) {
     throw "Managed directory not found at: $managedDir"
@@ -87,26 +91,17 @@ Copy-Item (Join-Path $root "mod\config.json") $stageMod -Force
 Copy-Item (Join-Path $root "LICENSE.txt") $stageMod -Force
 Copy-Item (Join-Path $root "CHANGELOG.txt") $stageMod -Force
 Copy-Item (Join-Path $root "README.md") $stageMod -Force
-Copy-Item (Join-Path $root "mcp\devbridge-mcp.mjs") $stageMcp -Force
 Copy-Item (Join-Path $root "mcp\README.md") $stageMcp -Force
 
-$cargoManifest = Join-Path $root "mcp-rs\Cargo.toml"
-$cargoCmd = Get-Command cargo -ErrorAction SilentlyContinue
-if ($cargoCmd -and (Test-Path $cargoManifest)) {
-    Write-Host "Building native Rust MCP server (devbridge-mcp) ..."
-    & cargo build --release --manifest-path $cargoManifest
-    if ($LASTEXITCODE -ne 0) {
-        throw "Cargo build failed with exit code $LASTEXITCODE"
-    }
-    $rustBin = Join-Path $root "mcp-rs\target\release\devbridge-mcp.exe"
-    if (Test-Path $rustBin) {
-        Copy-Item $rustBin $stageMcp -Force
-        $mcpHash = (Get-FileHash (Join-Path $stageMcp "devbridge-mcp.exe") -Algorithm SHA256).Hash
-        Write-Host "devbridge-mcp.exe SHA-256: $mcpHash"
-    }
-} else {
-    Write-Warning "cargo not found or mcp-rs/Cargo.toml missing; skipping native devbridge-mcp binary."
+Write-Host "Building MCP server (devbridge-mcp) ..."
+$targetDir = Join-Path $root "mcp-rs\target"
+& cargo build --release --locked --manifest-path (Join-Path $root "mcp-rs\Cargo.toml") --target-dir $targetDir
+if ($LASTEXITCODE -ne 0) {
+    throw "Cargo build failed with exit code $LASTEXITCODE"
 }
+Copy-Item (Join-Path $targetDir "release\devbridge-mcp.exe") $stageMcp -Force
+$mcpHash = (Get-FileHash (Join-Path $stageMcp "devbridge-mcp.exe") -Algorithm SHA256).Hash
+Write-Host "devbridge-mcp.exe SHA-256: $mcpHash"
 
 $dllHash = (Get-FileHash (Join-Path $stageMod "DevBridge.dll") -Algorithm SHA256).Hash
 Write-Host "Staged DevBridge v$version at: $distRoot"

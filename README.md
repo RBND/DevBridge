@@ -16,18 +16,25 @@ DevBridge is built for mod authors and testers who want an AI agent or local scr
 - **Automatic random per-session password**: Every launch generates a fresh 256-bit random bearer token required on **every** endpoint (including `GET /health`), stored in a private per-port session file (`%LOCALAPPDATA%\DevBridge\sessions\<port>.json` on Windows, `~/.local/share/devbridge/sessions/<port>.json` with `0700`/`0600` permissions on Linux).
 - **Browser & CSRF blocking**: Strict `Host` validation, `Origin` blocking, `Sec-Fetch-Site` blocking, and strict HTTP method checks (`GET` for reads, `POST` for actions).
 - **Locked capture folder**: Screenshot writes are sandboxed to `%LOCALAPPDATA%\DevBridge\captures` (or `captureDir` in `config.json`) unless `allowArbitraryPaths` is explicitly set to `true`.
-- **Easy disable / restrict**: Edit `DevBridge/config.json` (set `"enabled": false`, or toggle `allowConsole`, `allowInput`, `allowFileWrite`, `allowConnect`, `allowXmlReload`, `allowExtensions`).
+- **Easy disable / restrict**: Edit `DevBridge/config.json` and restart the game:
+  - `"enabled": false` turns DevBridge off.
+  - `"readOnly": true` allows inspection, screenshots, waits and benchmarks, and blocks everything that changes the game. It overrides the switches below.
+  - `allowConsole`, `allowInput` (UI clicks and typing, input actions, movement, teleport, looking, buffs), `allowFileWrite`, `allowConnect`, `allowXmlReload` and `allowExtensions` turn off one ability each. Console commands can also teleport or give buffs, so set `allowConsole` to `false` as well if that matters.
+  - If `config.json` is invalid, or a switch is not `true` or `false`, DevBridge does not start and logs the reason. It never falls back to the defaults.
+- **Limits on the AI client**: `game_launch` only starts the detected game (or `DEVBRIDGE_GAME_EXE`) with a fixed list of harmless flags, and `game_connect` only ever sends `DEVBRIDGE_SERVER_PASSWORD`.
 
 ## Install
 1. Copy the `DevBridge/` folder into your 7 Days to Die `Mods/` directory.
 2. Launch 7 Days to Die with Easy Anti-Cheat disabled (`-eac-disabled`).
-3. Configure your MCP client to run `node mcp/devbridge-mcp.mjs` (see `mcp/README.md`).
+3. Configure your MCP client to run `DevBridge/mcp/devbridge-mcp.exe` (see `mcp/README.md`, which also covers Linux).
 
 ## Build & Verify
 ```powershell
 .\build.ps1 -PackageZip
 .\verify.ps1
 ```
+Requires Visual Studio 2022 or Build Tools and [Rust](https://rustup.rs). `verify.ps1` also needs the .NET SDK, and Node.js to run the MCP smoke test.
+
 Pass `-GameDir "<path>"` if 7 Days to Die is installed outside standard Steam libraries.
 
 ## Extension API (Third-Party Mods)

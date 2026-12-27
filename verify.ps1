@@ -44,17 +44,21 @@ Write-Host "=== 1. UNIT TESTS (DevBridge.Tests) ==="
 dotnet test (Join-Path $root "tests\DevBridge.Tests.csproj") -c Release --nologo
 if ($LASTEXITCODE -eq 0) { Pass "dotnet test passed" } else { Fail "dotnet test failed ($LASTEXITCODE)" }
 
-Write-Host "=== 2. MCP SYNTAX & SMOKE TESTS ==="
-$mcpScript = Join-Path $root "mcp\devbridge-mcp.mjs"
-node --check $mcpScript
-if ($LASTEXITCODE -eq 0) { Pass "node --check passed on devbridge-mcp.mjs" } else { Fail "node --check failed" }
+Write-Host "=== 2. MCP SERVER TESTS ==="
+$manifest = Join-Path $root "mcp-rs\Cargo.toml"
+$targetDir = Join-Path $root "mcp-rs\target"
+cargo test --locked --manifest-path $manifest --target-dir $targetDir
+if ($LASTEXITCODE -eq 0) { Pass "cargo test passed" } else { Fail "cargo test failed ($LASTEXITCODE)" }
+cargo build --release --locked --manifest-path $manifest --target-dir $targetDir
+if ($LASTEXITCODE -eq 0) { Pass "cargo build passed" } else { Fail "cargo build failed ($LASTEXITCODE)" }
+# Node.js is only needed to run this test, not to use DevBridge.
 node (Join-Path $root "tests\mcp-smoke-test.mjs")
 if ($LASTEXITCODE -eq 0) { Pass "mcp-smoke-test.mjs passed" } else { Fail "mcp-smoke-test.mjs failed ($LASTEXITCODE)" }
 
 Write-Host "=== 3. PACKAGE & METADATA CHECKS ==="
 $distMod = Join-Path $root "dist\DevBridge"
 $dllPath = Join-Path $distMod "DevBridge.dll"
-foreach ($req in @("DevBridge.dll", "ModInfo.xml", "config.json", "LICENSE.txt", "CHANGELOG.txt", "README.md")) {
+foreach ($req in @("DevBridge.dll", "ModInfo.xml", "config.json", "LICENSE.txt", "CHANGELOG.txt", "README.md", "mcp\devbridge-mcp.exe", "mcp\README.md")) {
     $p = Join-Path $distMod $req
     if (Test-Path $p) { Pass "Found $req" } else { Fail "Missing $p" }
 }

@@ -2,8 +2,12 @@
 
 Standalone stdio MCP server wrapping the local `DevBridge` HTTP API.
 
-- **Native binary (recommended):** `devbridge-mcp.exe` (Windows) / `devbridge-mcp` (Linux), built from `mcp-rs/` in Rust. No Node.js or other runtime required.
-- **Script fallback:** `devbridge-mcp.mjs` (zero-dependency Node.js 18+ script).
+- **Windows:** use the included `devbridge-mcp.exe`. Nothing else to install.
+- **Linux:** build it from the [source repository](https://github.com/RBND/DevBridge) with [Rust](https://rustup.rs) installed. The binary is `mcp-rs/target/release/devbridge-mcp`.
+
+```bash
+cargo build --release --manifest-path mcp-rs/Cargo.toml
+```
 
 Your AI client launches `devbridge-mcp` automatically in the background and discovers all tools, resources, and prompts over the MCP handshake. You do not need to run it manually.
 
@@ -12,7 +16,10 @@ DevBridge generates a fresh random bearer token on every launch and writes it to
 - Windows: `%LOCALAPPDATA%\DevBridge\sessions\<port>.json`
 - Linux/macOS: `~/.local/share/devbridge/sessions/<port>.json`
 
-`devbridge-mcp` automatically reads the matching live session file and sends `Authorization: Bearer <token>` on every request. Set `DEVBRIDGE_PORT` when running multiple game instances.
+`devbridge-mcp` automatically reads the matching live session file and sends `Authorization: Bearer <token>` on every request.
+
+## Several Games at Once
+`game_launch` picks a free port and returns it as `instance`. Pass that `instance` to any other tool to choose the game it acts on. To pin one game for the whole session, set `DEVBRIDGE_PORT`.
 
 ## Client Configuration Examples
 
@@ -48,13 +55,20 @@ codex mcp add devbridge -- "C:\path\to\DevBridge\mcp\devbridge-mcp.exe"
 }
 ```
 
-If using the Node.js fallback instead, set `command` to `"node"` and `args` to `["C:/path/to/DevBridge/mcp/devbridge-mcp.mjs"]`.
+## Tool Timeouts
+Some clients stop a tool call after 60 seconds, so `game_wait_phase` waits 50 seconds by default and can simply be called again. `game_sequence` and `game_bench` can run for up to 65 seconds. In Codex, raise the limit in `config.toml`:
+```toml
+[mcp_servers.devbridge]
+tool_timeout_sec = 120
+```
 
 ## Optional Environment Variables
-- `DEVBRIDGE_PORT`: Select a specific instance port (default auto-selects sole live session, launches on `18477`).
-- `DEVBRIDGE_TOKEN`: Override bearer token instead of reading the session file.
+- `DEVBRIDGE_PORT`: Port of the game to use when a tool call has no `instance` (default: the only one running). `game_launch` looks for a free port starting here, or at `18477`.
+- `DEVBRIDGE_TOKEN`: Bearer token for the game on `DEVBRIDGE_PORT`, instead of reading the session file.
 - `DEVBRIDGE_GAME_EXE`: Override auto-detected Steam path to `7DaysToDie.exe` / `7DaysToDie.x86_64`.
-- `DEVBRIDGE_SERVER_PASSWORD`: Password read by `game_connect` (never logged; restored after handshake).
+- `DEVBRIDGE_LAUNCH_ARGS`: Extra game arguments for every `game_launch`, separated by spaces. Unlike the tool's own `extraArgs`, these are not restricted.
+- `DEVBRIDGE_DATA_DIR`: Override the folder for session files and game logs.
+- `DEVBRIDGE_SERVER_PASSWORD`: The only password `game_connect` can send (never logged; restored after handshake).
 - `DEVBRIDGE_SESSIONS_DIR`: Override session discovery directory.
 
 ## Dedicated Server Companion Testing

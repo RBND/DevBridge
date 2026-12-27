@@ -168,6 +168,16 @@ namespace DevBridge
                     return;
                 }
 
+                if (!DevBridgeSecurity.IsActionPermitted(config, path, method, out string deniedCode))
+                {
+                    WriteJson(ctx.Response, 403, MiniJson.Stringify(new Dictionary<string, object>
+                    {
+                        ["ok"] = false,
+                        ["error"] = deniedCode
+                    }));
+                    return;
+                }
+
                 Dictionary<string, string> query = ParseQuery(ctx.Request.Url?.Query);
 
                 // Background-safe endpoints that stay responsive even during heavy loading stalls.
@@ -185,6 +195,7 @@ namespace DevBridge
                         ["queuedRequests"] = Volatile.Read(ref queuedCount),
                         ["capabilities"] = new Dictionary<string, object>
                         {
+                            ["readOnly"] = config.ReadOnly,
                             ["allowConsole"] = config.AllowConsole,
                             ["allowInput"] = config.AllowInput,
                             ["allowFileWrite"] = config.AllowFileWrite,

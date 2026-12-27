@@ -15,6 +15,8 @@ namespace DevBridge.Core
         public const int DefaultLogRingSize = 5000;
 
         public bool Enabled { get; set; } = true;
+        /// <summary>Turns off everything that changes the game. Overrides the individual allow* switches.</summary>
+        public bool ReadOnly { get; set; } = false;
         public int Port { get; set; } = DefaultPort;
         public string CaptureDir { get; set; } = string.Empty;
         public bool AllowConsole { get; set; } = true;
@@ -70,13 +72,36 @@ namespace DevBridge.Core
             return Path.Combine(GetSessionsDir(), $"{port}.json");
         }
 
+        /// <summary>
+        /// Loads the config or reports why it cannot be used. Callers must not start on failure:
+        /// falling back to defaults would re-enable whatever the user had switched off.
+        /// </summary>
+        public static bool TryLoad(string configPath, out DevBridgeConfig config, out string error, Func<string, string> envGetter = null)
+        {
+            try
+            {
+                config = Load(configPath, envGetter);
+                error = null;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                config = null;
+                error = ex.Message;
+                return false;
+            }
+        }
+
         public static DevBridgeConfig Load(string configPath, Func<string, string> envGetter = null)
         {
             DevBridgeConfig cfg = new DevBridgeConfig();
             if (!string.IsNullOrWhiteSpace(configPath) && File.Exists(configPath))
             {
                 string raw = File.ReadAllText(configPath);
-                Dictionary<string, object> map = MiniJson.ParseObject(raw);
+                if (!(MiniJson.Parse(raw) is Dictionary<string, object> map))
+                {
+                    throw new FormatException("Expected a JSON object.");
+                }
                 cfg.ApplyDictionary(map);
             }
 
@@ -89,19 +114,29 @@ namespace DevBridge.Core
             return cfg;
         }
 
+        /// <summary>Unlike MiniJson.GetBool, rejects values such as 0, "no" or null instead of ignoring them.</summary>
+        private static bool ReadSwitch(Dictionary<string, object> map, string key, bool fallback)
+        {
+            if (!map.TryGetValue(key, out object v)) return fallback;
+            if (v is bool b) return b;
+            if (v is string s && bool.TryParse(s, out bool parsed)) return parsed;
+            throw new FormatException($"\"{key}\" must be true or false.");
+        }
+
         public void ApplyDictionary(Dictionary<string, object> map)
         {
             if (map == null) return;
-            Enabled = MiniJson.GetBool(map, "enabled", Enabled);
+            Enabled = ReadSwitch(map, "enabled", Enabled);
+            ReadOnly = ReadSwitch(map, "readOnly", ReadOnly);
             Port = MiniJson.GetInt(map, "port", Port);
             CaptureDir = MiniJson.GetString(map, "captureDir", CaptureDir);
-            AllowConsole = MiniJson.GetBool(map, "allowConsole", AllowConsole);
-            AllowInput = MiniJson.GetBool(map, "allowInput", AllowInput);
-            AllowFileWrite = MiniJson.GetBool(map, "allowFileWrite", AllowFileWrite);
-            AllowConnect = MiniJson.GetBool(map, "allowConnect", AllowConnect);
-            AllowXmlReload = MiniJson.GetBool(map, "allowXmlReload", AllowXmlReload);
-            AllowExtensions = MiniJson.GetBool(map, "allowExtensions", AllowExtensions);
-            AllowArbitraryPaths = MiniJson.GetBool(map, "allowArbitraryPaths", AllowArbitraryPaths);
+            AllowConsole = ReadSwitch(map, "allowConsole", AllowConsole);
+            AllowInput = ReadSwitch(map, "allowInput", AllowInput);
+            AllowFileWrite = ReadSwitch(map, "allowFileWrite", AllowFileWrite);
+            AllowConnect = ReadSwitch(map, "allowConnect", AllowConnect);
+            AllowXmlReload = ReadSwitch(map, "allowXmlReload", AllowXmlReload);
+            AllowExtensions = ReadSwitch(map, "allowExtensions", AllowExtensions);
+            AllowArbitraryPaths = ReadSwitch(map, "allowArbitraryPaths", AllowArbitraryPaths);
             MaxBodyBytes = MiniJson.GetInt(map, "maxBodyBytes", MaxBodyBytes);
             MaxQueuedRequests = MiniJson.GetInt(map, "maxQueuedRequests", MaxQueuedRequests);
             LogRingSize = MiniJson.GetInt(map, "logRingSize", LogRingSize);
@@ -132,6 +167,13 @@ namespace DevBridge.Core
 
         public void Clamp()
         {
+            if (ReadOnly)
+            {
+                AllowConsole = false;
+                AllowInput = false;
+                AllowConnect = false;
+                AllowXmlReload = false;
+            }
             if (Port < 1024 || Port > 65535) Port = DefaultPort;
             if (MaxBodyBytes < 1024) MaxBodyBytes = 1024;
             if (MaxBodyBytes > 16 * 1024 * 1024) MaxBodyBytes = 16 * 1024 * 1024;

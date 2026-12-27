@@ -189,6 +189,52 @@ namespace DevBridge.Core
             }
         }
 
+        /// <summary>
+        /// Applies readOnly and allowInput before a request is queued. allowConsole, allowConnect,
+        /// allowXmlReload, allowFileWrite and allowExtensions are checked where they are used.
+        /// </summary>
+        public static bool IsActionPermitted(DevBridgeConfig config, string path, string method, out string errorCode)
+        {
+            errorCode = null;
+            string p = (path ?? string.Empty).ToLowerInvariant();
+
+            if (config.ReadOnly && string.Equals(method, "POST", StringComparison.OrdinalIgnoreCase))
+            {
+                switch (p)
+                {
+                    // /sequence still refuses console commands, because readOnly clears allowConsole.
+                    case "/capture":
+                    case "/sequence":
+                    case "/wait":
+                    case "/bench":
+                        break;
+                    default:
+                        if (p.StartsWith("/job/", StringComparison.Ordinal)) break;
+                        errorCode = "read_only";
+                        return false;
+                }
+            }
+
+            if (!config.AllowInput)
+            {
+                switch (p)
+                {
+                    case "/input/action":
+                    case "/ui/click":
+                    case "/ui/input":
+                    case "/ui/open":
+                    case "/ui/close":
+                    case "/teleport":
+                    case "/look":
+                    case "/move":
+                    case "/player/buff":
+                        errorCode = "input_disabled";
+                        return false;
+                }
+            }
+            return true;
+        }
+
         public static bool TryResolveOutputPath(
             string requestedPath,
             string sandboxDir,

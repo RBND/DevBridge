@@ -1,5 +1,6 @@
 {
   "enabled": true,
+  "readOnly": false,
   "port": 18477,
   "captureDir": "",
   "allowConsole": true,

@@ -47,15 +47,12 @@ namespace DevBridge
             ModPath = _modInstance != null ? (_modInstance.Path ?? string.Empty) : string.Empty;
             string configPath = string.IsNullOrEmpty(ModPath) ? string.Empty : Path.Combine(ModPath, "config.json");
 
-            try
+            if (!DevBridgeConfig.TryLoad(configPath, out DevBridgeConfig loaded, out string configError))
             {
-                Config = DevBridgeConfig.Load(configPath);
+                CompatShims.LogError($"[DevBridge] Not started: {configPath} is invalid: {configError} Fix the file and restart the game.");
+                return;
             }
-            catch (Exception ex)
-            {
-                CompatShims.LogError("[DevBridge] Failed to load config.json, using defaults: " + ex.Message);
-                Config = new DevBridgeConfig();
-            }
+            Config = loaded;
 
             if (!Config.Enabled)
             {

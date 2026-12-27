@@ -1,21 +1,59 @@
 use serde_json::{json, Value};
 
+const INSTANCE_DESCRIPTION: &str =
+    "Port of the game to use. Only needed when several games are running.";
+
 pub fn tools_list() -> Value {
+    let mut tools = tool_definitions();
+    for tool in tools.as_array_mut().into_iter().flatten() {
+        if tool["name"] != "game_launch" {
+            tool["inputSchema"]["properties"]["instance"] =
+                json!({ "type": "number", "description": INSTANCE_DESCRIPTION });
+        }
+    }
+    tools
+}
+
+/// Capture options shared by game_capture and the capture step of game_sequence.
+fn capture_properties() -> Value {
+    json!({
+        "path": { "type": "string", "description": "Relative filename or path inside the sandboxed captureDir." },
+        "format": { "type": "string", "enum": ["png", "jpg"], "default": "png" },
+        "quality": { "type": "number", "default": 88 },
+        "maxWidth": { "type": "number", "default": 0 },
+        "maxHeight": { "type": "number", "default": 0 },
+        "includeRoi": { "type": "boolean", "default": true },
+        "roiOnly": { "type": "boolean", "default": false },
+        "returnBase64": { "type": "boolean", "default": false, "description": "Return the image itself. Set maxWidth to keep it small." },
+        "roi": {
+            "type": "object",
+            "properties": {
+                "x": { "type": "number" },
+                "y": { "type": "number" },
+                "width": { "type": "number" },
+                "height": { "type": "number" }
+            }
+        }
+    })
+}
+
+fn tool_definitions() -> Value {
+    let mut capture = capture_properties();
+    capture["waitFrames"] = json!({ "type": "number", "default": 1 });
     json!([
         {
             "name": "game_launch",
-            "description": "Launch 7 Days to Die client with -eac-disabled and optional resolution/logfile. Auto-detects Steam install path and guards against duplicate running instances.",
+            "description": "Launch 7 Days to Die client with -eac-disabled and optional resolution/logfile. Finds the Steam install by itself and guards against duplicate running instances. Returns the instance to use on later calls.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "exe": { "type": "string", "description": "Explicit path to 7DaysToDie.exe / 7DaysToDie.x86_64." },
                     "windowed": { "type": "boolean", "description": "Pass -popupwindow for windowed capture." },
                     "width": { "type": "number" },
                     "height": { "type": "number" },
-                    "port": { "type": "number", "description": "Override DEVBRIDGE_PORT for this launch." },
-                    "logFile": { "type": "string", "description": "Explicit -logfile path." },
+                    "port": { "type": "number", "description": "DevBridge port for this launch, 1024 to 65535. Omit to pick a free one." },
+                    "logFile": { "type": "string", "description": "Plain file name ending in .log, written to the DevBridge data folder." },
                     "allowMultiple": { "type": "boolean", "default": false, "description": "Allow launching even if 7DaysToDie is already running." },
-                    "extraArgs": { "type": "array", "items": { "type": "string" } }
+                    "extraArgs": { "type": "array", "items": { "type": "string" }, "description": "Unity graphics and window flags such as -force-d3d11 or -monitor 2. Anything else is rejected." }
                 }
             }
         },
@@ -37,7 +75,7 @@ pub fn tools_list() -> Value {
                 "required": ["phases"],
                 "properties": {
                     "phases": { "type": "array", "items": { "type": "string" } },
-                    "timeoutSec": { "type": "number", "default": 120 }
+                    "timeoutSec": { "type": "number", "default": 50, "maximum": 3600, "description": "Some clients stop a call after 60 seconds, so prefer calling again over a long timeout." }
                 }
             }
         },
@@ -48,13 +86,12 @@ pub fn tools_list() -> Value {
         },
         {
             "name": "game_connect",
-            "description": "Connect to a multiplayer server by IP/port. Reads password from passwordEnv (default DEVBRIDGE_SERVER_PASSWORD) unless omitPassword is true. Transient passwords are restored after handshake.",
+            "description": "Connect to a multiplayer server by IP/port. Sends the password in DEVBRIDGE_SERVER_PASSWORD, if set, unless omitPassword is true. Transient passwords are restored after handshake.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "ip": { "type": "string", "default": "127.0.0.1" },
                     "port": { "type": "number", "default": 26900 },
-                    "passwordEnv": { "type": "string", "default": "DEVBRIDGE_SERVER_PASSWORD" },
                     "omitPassword": { "type": "boolean", "default": false }
                 }
             }
@@ -125,26 +162,7 @@ pub fn tools_list() -> Value {
             "description": "Capture an end-of-frame screenshot with off-thread encoding, optional GPU resize, ROI pixel stats, roiOnly mode, and optional MCP image content block (returnBase64).",
             "inputSchema": {
                 "type": "object",
-                "properties": {
-                    "path": { "type": "string", "description": "Relative filename or path inside the sandboxed captureDir." },
-                    "format": { "type": "string", "enum": ["png", "jpg"], "default": "png" },
-                    "quality": { "type": "number", "default": 88 },
-                    "waitFrames": { "type": "number", "default": 1 },
-                    "maxWidth": { "type": "number", "default": 0 },
-                    "maxHeight": { "type": "number", "default": 0 },
-                    "includeRoi": { "type": "boolean", "default": true },
-                    "roiOnly": { "type": "boolean", "default": false },
-                    "returnBase64": { "type": "boolean", "default": false },
-                    "roi": {
-                        "type": "object",
-                        "properties": {
-                            "x": { "type": "number" },
-                            "y": { "type": "number" },
-                            "width": { "type": "number" },
-                            "height": { "type": "number" }
-                        }
-                    }
-                }
+                "properties": capture
             }
         },
         {
@@ -154,8 +172,20 @@ pub fn tools_list() -> Value {
                 "type": "object",
                 "required": ["steps"],
                 "properties": {
-                    "steps": { "type": "array", "items": { "type": "object" } },
-                    "cleanup": { "type": "array", "items": { "type": "string" } },
+                    "steps": {
+                        "type": "array",
+                        "description": "Run in order. Within a step the order is cmd, waitFrames, waitMs, capture. Every field is optional.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "cmd": { "type": "string", "description": "Console command." },
+                                "waitFrames": { "type": "number", "minimum": 0, "maximum": 300 },
+                                "waitMs": { "type": "number", "minimum": 0, "maximum": 15000 },
+                                "capture": { "type": "object", "description": "Take a screenshot. {} saves it with default options.", "properties": capture_properties() }
+                            }
+                        }
+                    },
+                    "cleanup": { "type": "array", "items": { "type": "string" }, "description": "Console commands that always run at the end, even after an error." },
                     "stopOnError": { "type": "boolean", "default": false },
                     "async": { "type": "boolean", "default": false }
                 }
@@ -270,7 +300,7 @@ pub fn tools_list() -> Value {
         },
         {
             "name": "game_block",
-            "description": "Inspect block metadata, light values, biome, and POI at world coordinates (x, y, z).",
+            "description": "Inspect block metadata, light values, biome, and POI at world coordinates (x, y, z). Fractional coordinates are rounded down to the block that contains them.",
             "inputSchema": {
                 "type": "object",
                 "required": ["x", "y", "z"],

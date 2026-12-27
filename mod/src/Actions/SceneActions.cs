@@ -18,9 +18,9 @@ namespace DevBridge.Actions
             }
 
             float radius = 64f;
-            if (query.TryGetValue("radius", out string rs) && float.TryParse(rs, out float pr))
+            if (QueryArgs.TryGetDouble(query, "radius", out double pr))
             {
-                radius = Mathf.Clamp(pr, 1f, 512f);
+                radius = Mathf.Clamp((float)pr, 1f, 512f);
             }
             int limit = 64;
             if (query.TryGetValue("limit", out string ls) && int.TryParse(ls, out int pl))
@@ -107,9 +107,9 @@ namespace DevBridge.Actions
             }
 
             float distance = 128f;
-            if (query.TryGetValue("distance", out string ds) && float.TryParse(ds, out float pd))
+            if (QueryArgs.TryGetDouble(query, "distance", out double pd))
             {
-                distance = Mathf.Clamp(pd, 0.5f, 512f);
+                distance = Mathf.Clamp((float)pd, 0.5f, 512f);
             }
 
             Camera cam = player.playerCamera;
@@ -178,11 +178,11 @@ namespace DevBridge.Actions
             World world = GameManager.Instance?.World;
             if (world == null) return MainThreadRouter.Err(409, "no_world");
 
-            if (!query.TryGetValue("x", out string xs) || !int.TryParse(xs, out int x)
-                || !query.TryGetValue("y", out string ys) || !int.TryParse(ys, out int y)
-                || !query.TryGetValue("z", out string zs) || !int.TryParse(zs, out int z))
+            if (!QueryArgs.TryGetBlockCoord(query, "x", out int x)
+                || !QueryArgs.TryGetBlockCoord(query, "y", out int y)
+                || !QueryArgs.TryGetBlockCoord(query, "z", out int z))
             {
-                return MainThreadRouter.Err(400, "missing_xyz");
+                return MainThreadRouter.Err(400, "missing_or_invalid_xyz");
             }
 
             BlockValue bv = world.GetBlock(x, y, z);
