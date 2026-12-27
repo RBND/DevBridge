@@ -58,7 +58,7 @@ if ($LASTEXITCODE -eq 0) { Pass "mcp-smoke-test.mjs passed" } else { Fail "mcp-s
 Write-Host "=== 3. PACKAGE & METADATA CHECKS ==="
 $distMod = Join-Path $root "dist\DevBridge"
 $dllPath = Join-Path $distMod "DevBridge.dll"
-foreach ($req in @("DevBridge.dll", "ModInfo.xml", "config.json", "LICENSE.txt", "CHANGELOG.txt", "README.md", "mcp\devbridge-mcp.exe", "mcp\README.md")) {
+foreach ($req in @("DevBridge.dll", "ModInfo.xml", "config.json", "LICENSE.txt", "CHANGELOG.txt", "README.md", "mcp\devbridge-mcp.exe", "mcp\devbridge-mcp", "mcp\README.md")) {
     $p = Join-Path $distMod $req
     if (Test-Path $p) { Pass "Found $req" } else { Fail "Missing $p" }
 }

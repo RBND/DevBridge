@@ -26,9 +26,12 @@ DevBridge is built for mod authors and testers who want an AI agent or local scr
 ## Install
 1. Copy the `DevBridge/` folder into your 7 Days to Die `Mods/` directory.
 2. Launch 7 Days to Die with Easy Anti-Cheat disabled (`-eac-disabled`).
-3. Configure your MCP client to run `DevBridge/mcp/devbridge-mcp.exe` (see `mcp/README.md`, which also covers Linux).
+3. Configure your MCP client to run `DevBridge/mcp/devbridge-mcp.exe`, or `DevBridge/mcp/devbridge-mcp` on Linux (see `mcp/README.md`).
+
+That is all: both programs are included, and there is no runtime or other software to install.
 
 ## Build & Verify
+Only needed to change DevBridge itself, not to use it.
 ```powershell
 .\build.ps1 -PackageZip
 .\verify.ps1

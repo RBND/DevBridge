@@ -2,12 +2,16 @@
 
 Standalone stdio MCP server wrapping the local `DevBridge` HTTP API.
 
-- **Windows:** use the included `devbridge-mcp.exe`. Nothing else to install.
-- **Linux:** build it from the [source repository](https://github.com/RBND/DevBridge) with [Rust](https://rustup.rs) installed. The binary is `mcp-rs/target/release/devbridge-mcp`.
+Both programs are included in this folder and need nothing else installed:
+
+- **Windows:** `devbridge-mcp.exe`
+- **Linux (x86-64):** `devbridge-mcp`. Zip files do not keep the executable flag, so set it once:
 
 ```bash
-cargo build --release --manifest-path mcp-rs/Cargo.toml
+chmod +x /path/to/DevBridge/mcp/devbridge-mcp
 ```
+
+There is no ready-made macOS program. To make one, get the [source](https://github.com/RBND/DevBridge) and [Rust](https://rustup.rs), then run `cargo build --release` in `mcp-rs/`.
 
 Your AI client launches `devbridge-mcp` automatically in the background and discovers all tools, resources, and prompts over the MCP handshake. You do not need to run it manually.
 
@@ -22,6 +26,7 @@ DevBridge generates a fresh random bearer token on every launch and writes it to
 `game_launch` picks a free port and returns it as `instance`. Pass that `instance` to any other tool to choose the game it acts on. To pin one game for the whole session, set `DEVBRIDGE_PORT`.
 
 ## Client Configuration Examples
+These use Windows paths. On Linux, use the path to `devbridge-mcp` instead.
 
 ### Claude Code
 ```bash

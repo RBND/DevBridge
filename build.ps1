@@ -43,8 +43,10 @@ if (-not $GameDir) {
     throw "Could not auto-detect 7 Days to Die install directory. Pass -GameDir <path> or set DEVBRIDGE_GAME_DIR."
 }
 
-if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
-    throw "cargo not found. Install Rust from https://rustup.rs to build the MCP server."
+foreach ($tool in @("cargo", "rustup")) {
+    if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
+        throw "$tool not found. Install Rust from https://rustup.rs to build the MCP server."
+    }
 }
 
 $managedDir = Join-Path $GameDir "7DaysToDie_Data\Managed"
@@ -93,15 +95,29 @@ Copy-Item (Join-Path $root "CHANGELOG.txt") $stageMod -Force
 Copy-Item (Join-Path $root "README.md") $stageMod -Force
 Copy-Item (Join-Path $root "mcp\README.md") $stageMcp -Force
 
-Write-Host "Building MCP server (devbridge-mcp) ..."
-$targetDir = Join-Path $root "mcp-rs\target"
-& cargo build --release --locked --manifest-path (Join-Path $root "mcp-rs\Cargo.toml") --target-dir $targetDir
-if ($LASTEXITCODE -ne 0) {
-    throw "Cargo build failed with exit code $LASTEXITCODE"
+# Ship ready-to-run binaries for both systems, so users never install anything.
+$mcpBinaries = [ordered]@{
+    "x86_64-pc-windows-msvc"     = "devbridge-mcp.exe"
+    "x86_64-unknown-linux-musl"  = "devbridge-mcp"
 }
-Copy-Item (Join-Path $targetDir "release\devbridge-mcp.exe") $stageMcp -Force
-$mcpHash = (Get-FileHash (Join-Path $stageMcp "devbridge-mcp.exe") -Algorithm SHA256).Hash
-Write-Host "devbridge-mcp.exe SHA-256: $mcpHash"
+$targetDir = Join-Path $root "mcp-rs\target"
+# Cargo only picks up mcp-rs\.cargo\config.toml from inside this folder.
+Push-Location (Join-Path $root "mcp-rs")
+try {
+    foreach ($target in $mcpBinaries.Keys) {
+        $file = $mcpBinaries[$target]
+        Write-Host "Building MCP server $file ($target) ..."
+        & rustup target add $target
+        if ($LASTEXITCODE -ne 0) { throw "rustup target add $target failed with exit code $LASTEXITCODE" }
+        & cargo build --release --locked --target $target --target-dir $targetDir
+        if ($LASTEXITCODE -ne 0) { throw "Cargo build for $target failed with exit code $LASTEXITCODE" }
+        $staged = Join-Path $stageMcp $file
+        Copy-Item (Join-Path $targetDir "$target\release\$file") $staged -Force
+        Write-Host "$file SHA-256: $((Get-FileHash $staged -Algorithm SHA256).Hash)"
+    }
+} finally {
+    Pop-Location
+}
 
 $dllHash = (Get-FileHash (Join-Path $stageMod "DevBridge.dll") -Algorithm SHA256).Hash
 Write-Host "Staged DevBridge v$version at: $distRoot"

@@ -1,0 +1,12 @@
+# The released binaries must run on a player's machine with nothing else installed.
+# Cargo only reads this file when it is run from mcp-rs/.
+
+# Otherwise devbridge-mcp.exe needs the Visual C++ Redistributable.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+# Static, so one binary runs on every distribution. rust-lld ships with Rust, so this also
+# builds on Windows.
+[target.x86_64-unknown-linux-musl]
+linker = "rust-lld"
+rustflags = ["-C", "link-self-contained=yes"]

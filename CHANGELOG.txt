@@ -8,7 +8,8 @@ Security
 - game_connect only sends DEVBRIDGE_SERVER_PASSWORD. The passwordEnv option, which could send any environment variable to a server, is gone.
 MCP server
 - Rebuilt on the official MCP Rust SDK. Supports protocol versions 2024-11-05 through 2026-07-28.
-- Removed the Node.js version (mcp/devbridge-mcp.mjs). Point your client at devbridge-mcp.exe. On Linux, build the binary from source (see mcp/README.md).
+- Removed the Node.js version (mcp/devbridge-mcp.mjs). Point your client at devbridge-mcp.exe, or at the new devbridge-mcp on Linux.
+- Added a ready-to-run Linux binary. Both binaries are self-contained: no Node.js, Rust, or Visual C++ Redistributable needed.
 - Removed the non-standard Content-Length framing. MCP uses one JSON message per line.
 - Long waits no longer block other calls, and cancelling a call works.
 - Every tool except game_launch takes an instance option to choose between several running games. game_launch picks a free port and returns it.
