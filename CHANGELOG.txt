@@ -1,4 +1,4 @@
-Unreleased
+DevBridge v1.0.3 (2026-12-27)
 Security
 - config.json now fails closed. If it is invalid, or a switch is not true or false, DevBridge logs the reason and does not start. It previously started with everything allowed.
 - allowInput: false now also blocks UI clicks, UI typing, opening and closing windows, teleport, look, move, and buffs. It previously blocked only input actions.

@@ -4,7 +4,7 @@
   <DisplayName value="DevBridge" />
   <Description value="Local-only (127.0.0.1) automation, inspection, and MCP bridge for 7 Days to Die mod development and testing. Disabled automatically on dedicated servers and under Easy Anti-Cheat." />
   <Author value="RobotsNeverDie" />
-  <Version value="1.0.2" />
+  <Version value="1.0.3" />
   <Website value="https://rbnd.cc" />
   <SkipWithAntiCheat value="true" />
 </xml>
